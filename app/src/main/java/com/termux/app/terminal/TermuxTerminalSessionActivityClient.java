@@ -138,6 +138,11 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             return;
         }
 
+        if (mSessionsToDelete.remove(finishedSession)) {
+            removeFinishedSession(finishedSession);
+            return;
+        }
+
         int index = service.getIndexOfSession(finishedSession);
 
         // For plugin commands that expect the result back, we should immediately close the session
@@ -421,6 +426,19 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (service == null) return null;
 
         return service.getTerminalSessionForHandle(sessionHandle);
+    }
+
+    private final java.util.Set<TerminalSession> mSessionsToDelete = new java.util.HashSet<>();
+
+    /** Kill the session if still running and remove it from the list. */
+    public void deleteSession(TerminalSession session) {
+        if (session == null) return;
+        if (session.isRunning()) {
+            mSessionsToDelete.add(session);
+            session.finishIfRunning();
+        } else {
+            removeFinishedSession(session);
+        }
     }
 
     public void removeFinishedSession(TerminalSession finishedSession) {

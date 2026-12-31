@@ -182,6 +182,32 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
 
 
+    /**
+     * Move the shell cursor to the tapped cell by sending left/right arrow keys.
+     * Only within the line being typed (including wrapped rows), and not in full screen apps.
+     */
+    private void moveCursorToTap(TerminalEmulator term, MotionEvent e) {
+        if (term.isAlternateBufferActive()) return;
+
+        int[] tap = mActivity.getTerminalView().getColumnAndRow(e, true);
+        int column = tap[0], row = tap[1];
+        if (row < 0 || row >= term.mRows) return;
+
+        int cursorRow = term.getCursorRow();
+        for (int r = Math.min(row, cursorRow); r < Math.max(row, cursorRow); r++) {
+            if (!term.getScreen().getLineWrap(r)) return;
+        }
+
+        int delta = (row - cursorRow) * term.mColumns + column - term.getCursorCol();
+        if (delta == 0) return;
+
+        String arrow = KeyHandler.getCode(delta > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT,
+            0, term.isCursorKeysApplicationMode(), term.isKeypadApplicationMode());
+        StringBuilder keys = new StringBuilder();
+        for (int i = 0; i < Math.abs(delta); i++) keys.append(arrow);
+        mActivity.getCurrentSession().write(keys.toString());
+    }
+
     @Override
     public void onSingleTapUp(MotionEvent e) {
         TerminalEmulator term = mActivity.getCurrentSession().getEmulator();
@@ -199,6 +225,8 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         }
 
         if (!term.isMouseTrackingActive() && !e.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            moveCursorToTap(term, e);
+
             if (!KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity))
                 KeyboardUtils.showSoftKeyboard(mActivity, mActivity.getTerminalView());
             else

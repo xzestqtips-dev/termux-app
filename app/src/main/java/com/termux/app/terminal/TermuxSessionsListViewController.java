@@ -102,7 +102,14 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
     @Override
     public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
         final TermuxSession selectedSession = getItem(position);
-        mActivity.getTermuxTerminalSessionClient().renameSession(selectedSession.getTerminalSession());
+        new android.app.AlertDialog.Builder(mActivity)
+            .setItems(new CharSequence[]{"Rename", "Delete"}, (dialog, which) -> {
+                if (which == 0)
+                    mActivity.getTermuxTerminalSessionClient().renameSession(selectedSession.getTerminalSession());
+                else
+                    mActivity.getTermuxTerminalSessionClient().deleteSession(selectedSession.getTerminalSession());
+            })
+            .show();
         return true;
     }
 

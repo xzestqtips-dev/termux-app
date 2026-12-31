@@ -194,6 +194,23 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     private static final String LOG_TAG = "TermuxActivity";
 
+    /** Quiet login and a short "~$" prompt by default. Existing user files are never overwritten. */
+    private void createShellDefaults() {
+        java.io.File home = new java.io.File(getFilesDir(), "home");
+        if (!home.isDirectory() && !home.mkdirs()) return;
+        try {
+            new java.io.File(home, ".hushlogin").createNewFile();
+            java.io.File bashrc = new java.io.File(home, ".bashrc");
+            if (bashrc.createNewFile()) {
+                try (java.io.FileWriter writer = new java.io.FileWriter(bashrc)) {
+                    writer.write("PS1='\\w\\$ '\n");
+                }
+            }
+        } catch (java.io.IOException e) {
+            android.util.Log.w("Termux", "Failed to create shell defaults", e);
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         Logger.logDebug(LOG_TAG, "onCreate");
@@ -212,6 +229,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         setActivityTheme();
 
         super.onCreate(savedInstanceState);
+        createShellDefaults();
 
         setContentView(R.layout.activity_termux);
 
